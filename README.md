@@ -1,5 +1,7 @@
 # GobbyLab Plugin Updater
 
+[![Download GobbyLab Plugin Updater](https://img.shields.io/badge/Download-Plugin%20Updater%201.2.0-7543ad?style=for-the-badge)](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/download/v1.2.0/GobbyLab.Plugin.Updater-1.2.0.zip)
+
 [Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
 
 **Only the GobbyLab Plugin Updater updates itself automatically.** Starting with 1.2.0, it checks for a newer stable build at startup, verifies the signed ZIP and restarts before showing the window. It checks plugin versions but **never installs a plugin update until you click Update on that plugin’s row**.
