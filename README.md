@@ -50,7 +50,7 @@ dotnet build -c Release
 dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName
 ```
 
-Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and real 0.6.10 release payloads. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all registered downloads once published without installation run
+Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and the published Redux Minimap 0.6.10 and Redux Configurator (GobbyLab Control Center) 0.6.11 ZIPs. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all registered downloads once published without installation run
 
 ```powershell
 dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName --live
