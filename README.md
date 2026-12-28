@@ -2,6 +2,12 @@
 
 [Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
 
+**Only the GobbyLab Plugin Updater updates itself automatically.** Starting with 1.2.0, it checks for a newer stable build at startup, verifies the signed ZIP and restarts before showing the window. It checks plugin versions but **never installs a plugin update until you click Update on that plugin’s row**.
+
+**Using Updater 1.1.0 or earlier?** [Upgrade the updater manually once](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/latest) before updating Redux Control Center. Older builds expect the former ZIP name.
+
+[Changelog](CHANGELOG.md) · [Redux plugin downloads](https://github.com/AFisoW/Easy-Red-2-Redux#downloads)
+
 Check five installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
 
 | Component | Release selection | Installed DLL |
@@ -14,11 +20,9 @@ Check five installed plugins in one window. Each row shows the installed version
 
 ## Version 1.2.0
 
-The **GobbyLab Plugin Updater** checks for a newer stable version of itself before showing its window. Only the updater runs this automatic installation. **Plugin updates always require a click.** Users on 1.1.0 or earlier need one manual upgrade. The separate Battle Hardened Updater is unchanged.
-
 Extract the program to a writable local folder outside the game. Keep the name `GobbyLab.Plugin.Updater.exe`. Run normally as your Windows user. Hold Shift to skip the self-check and saved game path, or use `--skip-self` to skip just the self-check. Elevated sessions and renamed executables skip self-update. If GitHub is unavailable or the five-second check expires, the existing application opens.
 
-The updater checks the release URL, ZIP and signature digests, pinned RSA signature, EXE identity and version before starting the new build. The verified build waits for the old process to exit and replaces the EXE with a backup. An early exit before window confirmation triggers a rollback. A slow startup keeps the .bak beside the program for manual recovery. Close all updater instances before recovery. See the local Updater.log for details.
+The updater checks the release URL, ZIP and signature digests, pinned RSA signature, EXE identity and version before starting the new build. The verified build waits for the old process to exit and replaces the EXE with a backup. If the new process exits before confirming startup, the updater attempts a rollback. A slow startup keeps the .bak beside the program for manual recovery. Close all updater instances before recovery. See the local Updater.log for details.
 
 ## Version 1.1.0
 
