@@ -18,6 +18,8 @@ internal class Stop : Exception
 	}
 }
 
+internal sealed class MissingManifest : Stop { internal MissingManifest() : base("No published manifest found.") {} }
+
 internal sealed class MissingPlugin : Stop
 {
     internal MissingPlugin(string name) : base(name+" is not installed.") {}

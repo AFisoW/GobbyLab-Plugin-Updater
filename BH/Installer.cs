@@ -85,7 +85,8 @@ internal static class Installer
 		{
 			Stop.Require(!active(), "Close Easy Red 2 and try again.");
 			Stop.Require(Game.Locate(old.Root,old.Target) == dest && Integrity.Hash(dest) == old.Hash, "Installation changed. Check for updates again.");
-			Stop.Require(!Log.Failed, "Log unavailable. Update stopped.");
+			Game.CheckBundles(dest,old.Target);
+            Stop.Require(!Log.Failed, "Log unavailable. Update stopped.");
 		}
 	}
 }

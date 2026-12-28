@@ -2,14 +2,19 @@
 
 [Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
 
-Check three installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
+Check five installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
 
 | Component | Release selection | Installed DLL |
 | --- | --- | --- |
 | [Battle Hardened](https://github.com/sudravirodhin/easy-red-2-ai/releases) | Latest stable vX.Y.Z, Plugin-Only ZIP | EasyRed2HumanAI.dll |
 | [Redux Minimap](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/minimap.json) | Minimap manifest and matching minimap-vX.Y.Z tag | ER2.ReduxMinimap.dll |
 | [Redux Configurator](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/configurator.json) | Configurator manifest and matching configurator-vX.Y.Z tag | Redux.ModConfigurator.dll |
+| Personal Modpack QoL | qol.json and matching qol-vX.Y.Z tag | ER2_PersonalModpack_QoL.dll |
+| Historical IR | ir.json and matching ir-vX.Y.Z tag, bundleSet 55I | ER2_HistoricalIR_55C_Unified.dll |
 
+## Version 1.1.0
+
+Historical IR support is staged. Until an IR release manifest is available, “No manifest” is expected for that row. Other plugins can still be updated. This version recognizes the original QoL 0.1.20 and IR 0.5.0 builds by exact SHA-256. Keep both original 55I bundles next to the IR DLL. The updater verifies them and leaves them in place.
 ## Version 1.0.0
 
 First multi-plugin release based on the [standalone Battle Hardened Updater](https://github.com/AFisoW/Battle-Hardened-Updater). Both tools share a single-instance lock to prevent concurrent changes. Each tool has its own settings, log and backups. This tool stores them under `%LOCALAPPDATA%\GobbyLab\Plugin Updater`. The most recent backup for each DLL is under `Backups\<target ID>\previous.bak`.
@@ -45,7 +50,7 @@ dotnet build -c Release
 dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName
 ```
 
-Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and real 0.6.10 release payloads. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all three current downloads without installation run
+Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and real 0.6.10 release payloads. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all registered downloads once published without installation run
 
 ```powershell
 dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName --live

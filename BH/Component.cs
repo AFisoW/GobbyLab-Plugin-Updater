@@ -27,7 +27,9 @@ internal sealed class Component
     internal static readonly Component[] All = {
         new("Battle Hardened","sudravirodhin/easy-red-2-ai","EasyRed2HumanAI","bh","EasyRed2HumanAI"),
         new("Redux Minimap",Redux,"ER2.ReduxMinimap","minimap","GobbyLab-Redux-Minimap","er2.reduxminimap"),
-        new("Redux Configurator",Redux,"Redux.ModConfigurator","configurator","GobbyLab-Redux-Configurator","er2.reduxconfigurator")
+        new("Redux Configurator",Redux,"Redux.ModConfigurator","configurator","GobbyLab-Redux-Configurator","er2.reduxconfigurator"),
+        new("Personal Modpack QoL",Redux,"ER2_PersonalModpack_QoL","qol","GobbyLab-Redux-QoL","er2.personalmodpack.qol"),
+        new("Historical IR",Redux,"ER2_HistoricalIR_55C_Unified","ir","GobbyLab-Redux-IR","er2.historicalir")
     };
 }
 
@@ -44,11 +46,12 @@ internal sealed class Manifest
     [DataMember(IsRequired=true)] public string archiveSha256 { get; set; }
     [DataMember(IsRequired=true)] public string dll { get; set; }
     [DataMember(IsRequired=true)] public string dllSha256 { get; set; }
+    [DataMember] public string bundleSet { get; set; }
     internal static Manifest Parse(Component c, Stream input)
     {
         var m=(Manifest)new DataContractJsonSerializer(typeof(Manifest)).ReadObject(input);
         Stop.Require(c.UsesManifest && m!=null && m.status=="published" && m.repository==c.Repository
-            && m.component==c.Id && m.pluginId==c.PluginId && m.dll==c.Dll
+            && (c.Id!="ir" || m.bundleSet=="55I") && m.component==c.Id && m.pluginId==c.PluginId && m.dll==c.Dll
             && Regex.IsMatch(m.version??"", @"\A[0-9]+\.[0-9]+\.[0-9]+\z") && Version.TryParse(m.version,out _)
             && m.tag==c.TagPrefix+m.version && m.asset==c.AssetName(m.version)
             && Regex.IsMatch(m.archiveSha256??"", @"\A[0-9a-f]{64}\z")

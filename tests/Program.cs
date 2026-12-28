@@ -156,6 +156,59 @@ try {
         Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Any(f=>File.ReadAllBytes(f).SequenceEqual(prior)),id+" backup");
     }
     Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Length==3,"independent backups");
+    if(args.Length>2) {
+        string fixtures=Path.GetFullPath(args[2]);
+        foreach(var (i,id,name,plugin,oldV,nextV) in new[]{
+          (3,"qol","ER2_PersonalModpack_QoL","er2.personalmodpack.qol","0.1.20","0.1.22"),
+          (4,"ir","ER2_HistoricalIR_55C_Unified","er2.historicalir","0.5.0","0.5.1")}) {
+            var c=components.GetValue(i);
+            var file=name+".dll";
+            var dest=Path.Combine(plugins,file);
+            var prior=File.ReadAllBytes(Path.Combine(fixtures,"old",file));
+            var next=File.ReadAllBytes(Path.Combine(fixtures,"new",file));
+            object Current()=>Activator.CreateInstance(T("Installed"),root,c);
+            File.WriteAllBytes(dest,prior);
+            string dynamicBundle=Path.Combine(plugins,"er2_historical_ir_dynamic");
+            if(id=="ir"){
+                Reject(()=>Current(),"Missing IR bundle");
+                foreach(var bundleFile in Directory.GetFiles(Path.Combine(fixtures,"old"),"er2_historical_ir_*"))
+                    File.Copy(bundleFile,Path.Combine(plugins,Path.GetFileName(bundleFile)));
+                File.AppendAllText(dynamicBundle,"test");
+                Reject(()=>Current(),"Unexpected IR bundle");
+                File.Copy(Path.Combine(fixtures,"old",Path.GetFileName(dynamicBundle)),dynamicBundle,true);
+            }
+            File.AppendAllText(dest,"!");
+            Reject(()=>Current(),"Unknown legacy");
+            File.WriteAllBytes(dest,prior);
+            var previous=Current();
+            Check((Version)Field(previous,"Version")==Version.Parse(oldV),id+" exact legacy recognition");
+            using var mem=new MemoryStream();
+            using(var zip=new ZipArchive(mem,ZipArchiveMode.Create,true)){
+                using var item=zip.CreateEntry("BepInEx/plugins/"+file).Open(); item.Write(next);
+            }
+            var content=mem.ToArray();
+            string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            string repository="AFisoW/Easy-Red-2-Redux",tag=id+"-v"+nextV,asset="GobbyLab-Redux-"+(id=="ir"?"IR":"QoL")+"-v"+nextV+".zip";
+            MemoryStream Json(object obj)=>new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(obj));
+            object Policy(string set)=>Call("Manifest","Parse",c,Json(new{status="published",repository,component=id,pluginId=plugin,version=nextV,tag,asset,archiveSha256=Hash(content),dll=file,dllSha256=Hash(next),bundleSet=set}));
+            if(id=="ir")Reject(()=>Policy("wrong"),"Invalid or unpublished");
+            var remote=Call("Release","Parse",Json(new{tag_name=tag,draft=false,prerelease=false,assets=new[]{new{name=asset,state="uploaded",size=content.Length,digest="sha256:"+Hash(content),browser_download_url=$"https://github.com/{repository}/releases/download/{tag}/{asset}"}}}),c,Policy("55I"));
+            var payload=Verify(content,remote);
+            void Install(Action fault=null)=>Call("Installer","Apply",previous,Version.Parse(nextV),payload,report,(Func<bool>)(()=>false),fault);
+            if(id=="ir"){
+                File.AppendAllText(dynamicBundle,"test");
+                Reject(()=>Install(),"Unexpected IR bundle");
+                File.Copy(Path.Combine(fixtures,"old",Path.GetFileName(dynamicBundle)),dynamicBundle,true);
+            }
+            Reject(()=>Install(()=>throw new IOException("rollback")),"restored and verified");
+            Check(File.ReadAllBytes(dest).SequenceEqual(prior),id+" rollback legacy");
+            Install();
+            Check((Version)Field(Current(),"Version")==Version.Parse(nextV) && File.ReadAllBytes(dest).SequenceEqual(next),id+" migration");
+            if(id=="qol")Check((Version)Call("Game","Read",Path.Combine(fixtures,"test1",file),c)==new Version(0,1,21),"QoL Test1");
+        }
+        Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Length==5,"five independent backups");
+        Check((Version)Call("Game","Read",Path.Combine(fixtures,"new","Redux.ModConfigurator.dll"),components.GetValue(2))==new Version(0,6,11),"Configurator .11");
+    }
     Console.WriteLine($"{checks} checks passed");
 } finally { Directory.Delete(root,true); }
 public static class Sink { public static void Progress(string field,string message,int percent) {} }

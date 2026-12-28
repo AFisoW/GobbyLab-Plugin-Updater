@@ -40,7 +40,7 @@ internal static class GitHub
 			Stop.Require(uri.Scheme == "https" && uri.IsDefaultPort && uri.UserInfo == "" && ((!asset) ? (uri.Host == "api.github.com") : (uri.Host == "github.com" || uri.Host == "release-assets.githubusercontent.com" || uri.Host == "objects.githubusercontent.com")), "Unexpected GitHub redirect. Download blocked.");
 			HttpWebRequest httpWebRequest = (HttpWebRequest)WebRequest.Create(uri);
 			httpWebRequest.Method = "GET";
-			httpWebRequest.UserAgent = "GobbyLab-Plugin-Updater/1.0.0";
+			httpWebRequest.UserAgent = "GobbyLab-Plugin-Updater/1.1.0";
 			httpWebRequest.Timeout = 20000;
 			httpWebRequest.ReadWriteTimeout = 20000;
 			httpWebRequest.AllowAutoRedirect = false;
@@ -58,7 +58,8 @@ internal static class GitHub
 			{
 				using HttpWebResponse httpWebResponse2 = (HttpWebResponse)ex.Response;
 				int statusCode = (int)httpWebResponse2.StatusCode;
-				throw new Stop("GitHub returned HTTP " + statusCode + ((statusCode == 403 || statusCode == 429) ? ". Access denied or rate limit reached. Try later." : ". Check the release and try again."));
+				if (raw && statusCode==404) throw new MissingManifest();
+                throw new Stop("GitHub returned HTTP " + statusCode + ((statusCode == 403 || statusCode == 429) ? ". Access denied or rate limit reached. Try later." : ". Check the release and try again."));
 			}
 			if (httpWebResponse.StatusCode == HttpStatusCode.OK)
 			{

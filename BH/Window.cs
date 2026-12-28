@@ -142,7 +142,7 @@ internal static class Window
 		Box(dc, 0, 0, 692, 4, 16108919);
 		Label(dc, 26, 17, 260, 20, "G O B B Y L A B", 13, 16108919);
 		Label(dc, 24, 37, 600, 37, "GobbyLab Plugin Updater", 27, 15988726);
-		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.0.0", 12, 11254976, 2u);
+		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.1.0", 12, 11254976, 2u);
 		Label(dc, 26, 85, 400, 20, "GAME FOLDER", 12, 11254976);
 		Label(dc, 220, 85, 444, 20, origin, 12, 8708288, 2u);
 		Box(dc, 26, 111, 530, 36, 1647398);
@@ -299,7 +299,7 @@ internal static class Window
         new Thread(() =>
         {
             string firstError=null;
-            int found=0, upgrades=0;
+            int found=0, upgrades=0, unavailable=0;
             for(int i=0;i<Component.All.Length;i++)
             {
                 int index=i;
@@ -322,14 +322,17 @@ internal static class Window
                 catch(Exception ex)
                 {
                     bool missing=ex is MissingPlugin;
-                    row.Status=missing ? "Not installed" : "Check failed";
+                    bool pending=ex is MissingManifest;
+                    if (pending) unavailable++;
+                    row.Status=missing ? "Not installed" : pending ? "No manifest" : "Check failed";
                     string detail=Log.Error(ex);
-                    if(!missing && firstError==null) firstError=c.Name+": "+detail;
+                    if(!missing && !pending && firstError==null) firstError=c.Name+": "+detail;
                 }
                 Log.Write(c.Name+" "+row.Status);
                 Send(()=> { rows[index]=row; Refresh(); });
             }
             string message=firstError ?? (found==0 ? "No supported plugins installed. Install a supported plugin first." :
+                upgrades==0 && unavailable>0 ? "No updates found for checked plugins. Some release manifests are unavailable." :
                 upgrades==0 ? "Installed plugins are up to date or newer." : "Close Easy Red 2, then click Update beside the plugin you want to update.");
             Send(()=>Finish(message,firstError!=null || found==0));
         }).Start();

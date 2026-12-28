@@ -20,6 +20,7 @@ internal sealed class Installed
 		Target = c;
 		Root = root;
 		PathName = Game.Locate(root,c);
+        Game.CheckBundles(PathName,c);
 		using (FileStream s = File.OpenRead(PathName))
 		{
 			Version = Game.Read(PathName,c);
