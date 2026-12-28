@@ -1,0 +1,58 @@
+# GobbyLab Plugin Updater
+
+[Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
+
+Check three installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
+
+| Component | Release selection | Installed DLL |
+| --- | --- | --- |
+| [Battle Hardened](https://github.com/sudravirodhin/easy-red-2-ai/releases) | Latest stable vX.Y.Z, Plugin-Only ZIP | EasyRed2HumanAI.dll |
+| [Redux Minimap](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/minimap.json) | Minimap manifest and matching minimap-vX.Y.Z tag | ER2.ReduxMinimap.dll |
+| [Redux Configurator](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/configurator.json) | Configurator manifest and matching configurator-vX.Y.Z tag | Redux.ModConfigurator.dll |
+
+## Version 1.0.0
+
+First multi-plugin release based on the [standalone Battle Hardened Updater](https://github.com/AFisoW/Battle-Hardened-Updater). Both tools share a single-instance lock to prevent concurrent changes. Each tool has its own settings, log and backups. This tool stores them under `%LOCALAPPDATA%\GobbyLab\Plugin Updater`. The most recent backup for each DLL is under `Backups\<target ID>\previous.bak`.
+
+On startup the updater checks detected plugins in sequence. A missing plugin shows **Not installed**. A failed check is confined to its row. Once scanning finishes, other available updates remain selectable. Use **Check for updates** to retry. **Current** means the versions match, not that every local byte was checked against a release. **Newer locally** prevents a downgrade.
+
+Each Redux manifest must identify its component, repository, plugin ID, DLL, tag, archive and both SHA-256 values. The updater checks the archive digest against GitHub release metadata and the extracted DLL against the manifest. Each source is pinned in `BH/Component.cs`. New plugins using the same packaging conventions can be registered there. Add matching test fixtures and verify the layout when expanding the list.
+
+## Trust and verification
+
+**Unsigned Windows executable.** SHA-256 detects changes relative to the expected hash. It cannot prove who built the executable. Anyone able to replace both the file and its published checksum can make a modified file pass. This applies to plugin downloads and GitHub metadata too. A second checksum hosted by the same account is not an independent trust anchor. Compare with a hash obtained separately from a trusted source, inspect the tagged source or build it yourself.
+
+Download the application ZIP and SHA256SUMS.txt from the same release. Compare the entire ZIP hash before extracting and the EXE hash afterwards. In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath 'path-to-file'` for each file. The updater does not update itself. Get newer builds from this repository's Releases page.
+
+## How updates work
+
+1. Close Easy Red 2. Run the updater outside the game directory on Windows 10/11 x64 with .NET Framework 4.8 and internet access. Check the detected folder, or use **Browse**. The saved folder takes priority over Steam detection. Hold Shift on startup to skip the saved path.
+2. Check versions and click **Update** only for an available upgrade. Keep the game and other installers closed until completion. No background service, token, automatic installation or downgrade.
+3. The updater checks the existing game, BepInEx core and plugin folder, DLL identity and version. Missing or duplicate targets block the corresponding row. Linked folders in the plugin tree can block all rows. Only the matching installed DLL is replaced. No configuration edits or first installs.
+4. Release metadata must identify one stable release and one matching uploaded ZIP. HTTPS requests have timeouts and bounded size. API redirects are rejected. Asset redirects must stay on github.com, release-assets.githubusercontent.com or objects.githubusercontent.com with the default HTTPS port and no credentials. Size and full GitHub SHA-256 are checked before reading the ZIP.
+5. The updater rejects unexpected DLLs, duplicate entries and unsafe paths. It checks the selected entry's headers, length and CRC, backs up the old DLL, stages the new one beside it, verifies identity and version, rechecks the target and game process, then replaces and verifies the installed file. A failed replacement triggers a recovery check and rollback when needed.
+
+## Support and recovery
+
+**Open log** shows the local log. Remove usernames and paths before sharing it. A later update replaces the single verified backup for that DLL. If recovery fails or power is lost, keep the game closed, check the exact paths in the log and restore the matching previous.bak to the original DLL location. GitHub rate limits can temporarily prevent checks.
+
+## Development
+
+Use .NET SDK 8.0.408 or compatible with .NET Framework 4.8 reference assemblies (restored via NuGet when needed). From the repository root run
+
+```powershell
+dotnet build -c Release
+dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName
+```
+
+Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and real 0.6.10 release payloads. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all three current downloads without installation run
+
+```powershell
+dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName --live
+```
+
+Before release, also exercise browsing, Shift discovery, second launch, a running game, updating and reopening on Windows.
+
+## License and origin
+
+Copyright 2026 GobbyLab contributors. GPL-3.0-only, see [LICENSE](LICENSE). The GobbyLab updater code and icon were confirmed as original project work by the maintainer. The baseline C# was reconstructed with ILSpy from GobbyLab's own Battle Hardened Updater 1.0.0. No Battle Hardened source, game assets, plugin binaries, decompiler or third-party updater code are bundled. Plugin names identify compatibility only. This independent project is not an official game or Battle Hardened release.
