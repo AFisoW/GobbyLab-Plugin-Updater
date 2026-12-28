@@ -41,7 +41,8 @@ internal sealed class Release
         Stop.Require(Regex.IsMatch(version, @"\A[0-9]+\.[0-9]+\.[0-9]+\z") && Version.TryParse(version, out release.Version)
             && release.Version.ToString()==version, "Unexpected release version.");
         release.Target=c;
-        string name = c.AssetName(version);
+        string name = manifest?.asset ?? c.AssetName(version);
+        Stop.Require(c.Accepts(name,version), "Unexpected package name.");
         List<Asset> list = (release.assets ?? Array.Empty<Asset>()).Where((Asset a) => a != null && string.Equals(a.name, name, StringComparison.OrdinalIgnoreCase)).ToList();
 		Stop.Require(list.Count == 1, "Expected exactly one matching plugin ZIP for this release.");
 		Asset asset = (release.Zip = list[0]);

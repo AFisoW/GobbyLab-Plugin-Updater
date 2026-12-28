@@ -20,7 +20,7 @@ internal static class Log
 			File.Copy(Name, Name + ".old", overwrite: true);
 			File.Delete(Name);
 		}
-		Write("Starting 1.1.0");
+		Write("Starting 1.2.0");
 		Stop.Require(!Failed, "Cannot write the log. Check your Local AppData permissions.");
 	}
 

@@ -8,13 +8,22 @@ Check five installed plugins in one window. Each row shows the installed version
 | --- | --- | --- |
 | [Battle Hardened](https://github.com/sudravirodhin/easy-red-2-ai/releases) | Latest stable vX.Y.Z, Plugin-Only ZIP | EasyRed2HumanAI.dll |
 | [Redux Minimap](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/minimap.json) | Minimap manifest and matching minimap-vX.Y.Z tag | ER2.ReduxMinimap.dll |
-| [Redux Configurator](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/configurator.json) | Configurator manifest and matching configurator-vX.Y.Z tag | Redux.ModConfigurator.dll |
+| [Redux Control Center](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/configurator.json) | Control Center manifest and matching configurator-vX.Y.Z tag | Redux.ModConfigurator.dll |
 | Personal Modpack QoL | qol.json and matching qol-vX.Y.Z tag | ER2_PersonalModpack_QoL.dll |
 | Historical IR | ir.json and matching ir-vX.Y.Z tag, bundleSet 55I | ER2_HistoricalIR_55C_Unified.dll |
+
+## Version 1.2.0
+
+The **GobbyLab Plugin Updater** checks for a newer stable version of itself before showing its window. Only the updater runs this automatic installation. **Plugin updates always require a click.** Users on 1.1.0 or earlier need one manual upgrade. The separate Battle Hardened Updater is unchanged.
+
+Extract the program to a writable local folder outside the game. Keep the name `GobbyLab.Plugin.Updater.exe`. Run normally as your Windows user. Hold Shift to skip the self-check and saved game path, or use `--skip-self` to skip just the self-check. Elevated sessions and renamed executables skip self-update. If GitHub is unavailable or the five-second check expires, the existing application opens.
+
+The updater checks the release URL, ZIP and signature digests, pinned RSA signature, EXE identity and version before starting the new build. The verified build waits for the old process to exit and replaces the EXE with a backup. An early exit before window confirmation triggers a rollback. A slow startup keeps the .bak beside the program for manual recovery. Close all updater instances before recovery. See the local Updater.log for details.
 
 ## Version 1.1.0
 
 Historical IR support is staged. Until an IR release manifest is available, “No manifest” is expected for that row. Other plugins can still be updated. This version recognizes the original QoL 0.1.20 and IR 0.5.0 builds by exact SHA-256. Keep both original 55I bundles next to the IR DLL. The updater verifies them and leaves them in place.
+
 ## Version 1.0.0
 
 First multi-plugin release based on the [standalone Battle Hardened Updater](https://github.com/AFisoW/Battle-Hardened-Updater). Both tools share a single-instance lock to prevent concurrent changes. Each tool has its own settings, log and backups. This tool stores them under `%LOCALAPPDATA%\GobbyLab\Plugin Updater`. The most recent backup for each DLL is under `Backups\<target ID>\previous.bak`.
@@ -25,9 +34,9 @@ Each Redux manifest must identify its component, repository, plugin ID, DLL, tag
 
 ## Trust and verification
 
-**Unsigned Windows executable.** SHA-256 detects changes relative to the expected hash. It cannot prove who built the executable. Anyone able to replace both the file and its published checksum can make a modified file pass. This applies to plugin downloads and GitHub metadata too. A second checksum hosted by the same account is not an independent trust anchor. Compare with a hash obtained separately from a trusted source, inspect the tagged source or build it yourself.
+**No Windows Authenticode signature.** Automatic updates require a detached RSA-3072 signature on the exact application ZIP. The first manual download still requires a trusted starting copy. SHA-256 detects changes relative to the expected hash. It cannot prove who built the executable. Anyone able to replace both the file and its published checksum can make a modified file pass. This applies to plugin downloads and GitHub metadata too. A second checksum hosted by the same account is not an independent trust anchor. Compare with a hash obtained separately from a trusted source, inspect the tagged source or build it yourself.
 
-Download the application ZIP and SHA256SUMS.txt from the same release. Compare the entire ZIP hash before extracting and the EXE hash afterwards. In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath 'path-to-file'` for each file. The updater does not update itself. Get newer builds from this repository's Releases page.
+Download the application ZIP and SHA256SUMS.txt from the same release. Compare the entire ZIP hash before extracting and the EXE hash afterwards. In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath 'path-to-file'` for each file. For self-update, each stable release must include GobbyLab.Plugin.Updater-X.Y.Z.zip and its raw .zip.sig file. Sign the final ZIP using tools/Sign-Release.ps1 on the maintainer’s Windows account. Changing the signing key requires a migration or a manual install.
 
 ## How updates work
 
@@ -50,7 +59,7 @@ dotnet build -c Release
 dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName
 ```
 
-Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and the published Redux Minimap 0.6.10 and Redux Configurator (GobbyLab Control Center) 0.6.11 ZIPs. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all registered downloads once published without installation run
+Tests load the specified EXE under .NET 8 and use temporary folders. They download pinned release fixtures and check them against the recorded GitHub digests. They never run the downloaded plugins. They simulate a running game and a failure after replacement. They do not exercise native Windows UI, Steam registry lookup or actual game interaction. The two Redux upgrade tests use synthetic 0.6.9 assembly metadata and the published Redux Minimap 0.6.10 and Redux Control Center 0.6.11 ZIPs. The Battle Hardened upgrade uses 1.3.15 and 1.3.16 release archives. For live checks of all registered downloads once published without installation run
 
 ```powershell
 dotnet run --project tests -- (Get-ChildItem bin/Release/net48/*.exe).FullName --live

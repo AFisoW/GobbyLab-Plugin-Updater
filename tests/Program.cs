@@ -49,6 +49,59 @@ try {
     T("Log").GetField("Home").SetValue(null,home);
     Call("Log","Init");
     var components=(Array)T("Component").GetField("All",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+    if(args.Length>3) {
+        var control=components.GetValue(2);
+        var bundle=Path.GetFullPath(args[3]);
+        using var policyFile=File.OpenRead(Path.Combine(bundle,"configurator-manifest.json"));
+        var policyObject=Call("Manifest","Parse",control,policyFile);
+        using var dataFile=File.OpenRead(Path.Combine(bundle,"configurator.json"));
+        var ccRelease=Call("Release","Parse",dataFile,control,policyObject);
+        using var ccArchive=File.OpenRead(Path.Combine(bundle,"configurator.zip"));
+        var actual=(byte[])Call("Download","Verify",ccArchive,ccRelease,report);
+        var candidateDll=Path.Combine(root,"Redux.ModConfigurator.dll");
+        File.WriteAllBytes(candidateDll,actual);
+        Check((Version)Call("Game","Read",candidateDll,control)==new Version(0,6,12),"Redux Control Center 0.6.12 package");
+    }
+    var cc=components.GetValue(2);
+    Check((string)T("Component").GetMethod("AssetName",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(cc,new object[]{"0.6.12"})=="Redux-Control-Center-v0.6.12.zip","new file name");
+    var policy=File.ReadAllText(dir+"configurator-manifest.json");
+    object ParsePolicy(string s)=>Call("Manifest","Parse",cc,new MemoryStream(Encoding.UTF8.GetBytes(s)));
+    Check(ParsePolicy(policy.Replace("0.6.11","0.6.12").Replace("GobbyLab-Redux-Configurator","Redux-Control-Center"))!=null,"new CC manifest");
+    Reject(()=>ParsePolicy(policy.Replace("0.6.11","0.6.12")),"Invalid or unpublished");
+    Reject(()=>ParsePolicy(policy.Replace("GobbyLab-Redux-Configurator","Other")),"Invalid or unpublished");
+    using(var key=RSA.Create(3072)){
+        byte[] Sign(byte[] b)=>key.SignData(b,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);
+        var pub=Convert.ToBase64String(key.ExportParameters(false).Modulus);
+        byte[] Inspect(byte[] b,byte[] sig,string k)=>(byte[])Call("SelfUpdate","Verify",b,sig,k);
+        var pkg=Zip("GobbyLab.Plugin.Updater.exe","README.md");
+        var sig=Sign(pkg);
+        Check(Inspect(pkg,sig,pub).SequenceEqual(new byte[]{42}),"trusted signed ZIP");
+        var altered=(byte[])pkg.Clone();altered[0]^=1;
+        Reject(()=>Inspect(altered,sig,pub),"validation");
+        Reject(()=>Inspect(pkg,new byte[0],pub),"validation");
+        using var otherKey=RSA.Create(3072);
+        Reject(()=>Inspect(pkg,sig,Convert.ToBase64String(otherKey.ExportParameters(false).Modulus)),"validation");
+        foreach(var badZip in new[]{Zip("../GobbyLab.Plugin.Updater.exe"),Zip("wrong.exe"),Zip("GobbyLab.Plugin.Updater.exe","otherKey.exe")}){
+            Reject(()=>Inspect(badZip,Sign(badZip),pub),"");
+        }
+        var rel=Activator.CreateInstance(T("Release"));
+        object Candidate(string tag,bool draft=false,bool pre=false){
+            foreach(var pair in new Dictionary<string,object>{{"tag_name",tag},{"draft",draft},{"prerelease",pre}})
+                rel.GetType().GetProperty(pair.Key).SetValue(rel,pair.Value);
+            return Call("SelfUpdate","Candidate",rel,new Version(1,2,0,0));
+        }
+        Check(Candidate("v1.2.0")==null,"same release");
+        Check(Candidate("v1.1.0")==null,"no downgrade");
+        Check((Version)Candidate("v1.2.1")==new Version(1,2,1),"new stable release");
+        Reject(()=>Candidate("v1.3.0",true),"validation");
+        Reject(()=>Candidate("v1.3.0",false,true),"validation");
+        Reject(()=>Candidate("v1.03.0"),"validation");
+        Reject(()=>Candidate("v2.0.0-rc"),"validation");
+        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,2,0));
+        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,2,1)),"validation");
+        Check(!(bool)Call("SelfUpdate","BeforeWindow",Array.Empty<string>(),true),"Shift bypass");
+        Check(!(bool)Call("SelfUpdate","BeforeWindow",new[]{"--skip-self"},false),"no restart loop");
+    }
     if(args.Length>1 && args[1]=="--live") {
         foreach(var c in components) {
             try {

@@ -142,7 +142,7 @@ internal static class Window
 		Box(dc, 0, 0, 692, 4, 16108919);
 		Label(dc, 26, 17, 260, 20, "G O B B Y L A B", 13, 16108919);
 		Label(dc, 24, 37, 600, 37, "GobbyLab Plugin Updater", 27, 15988726);
-		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.1.0", 12, 11254976, 2u);
+		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.2.0", 12, 11254976, 2u);
 		Label(dc, 26, 85, 400, 20, "GAME FOLDER", 12, 11254976);
 		Label(dc, 220, 85, 444, 20, origin, 12, 8708288, 2u);
 		Box(dc, 26, 111, 530, 36, 1647398);
@@ -511,10 +511,11 @@ internal static class Window
 	}
 
 	[STAThread]
-	private static void Main()
+	private static void Main(string[] args)
 	{
 		try
 		{
+            if (SelfUpdate.IsHelper(args)) return;
 			using Instance instance = new Instance(Runner.LockName);
 			if (!instance.First)
 			{
@@ -524,6 +525,7 @@ internal static class Window
 			bool skipSaved = Native.GetAsyncKeyState(16) < 0;
 			Native.SetThreadUILanguage(1033);
 			Runner.Setup();
+            if (SelfUpdate.BeforeWindow(args,skipSaved)) return;
 			Native.SetProcessDPIAware();
 			Native.OleInitialize(Z);
 			Window.instance = Native.GetModuleHandle(null);
@@ -554,6 +556,7 @@ internal static class Window
 			for(int i=0;i<rows.Length;i++) buttons[i]=Add(100+i,"Update",560,190+i*50,98,34);
 			Detect(skipSaved);
 			Native.ShowWindow(win, 1);
+            SelfUpdate.Ready(args);
 			Native.Msg m;
 			while (Native.GetMessage(out m, Z, 0u, 0u) > 0)
 			{
@@ -568,6 +571,7 @@ internal static class Window
 		}
 		catch (Exception e)
 		{
+            if (SelfUpdate.Restarting(args)) { Log.Error(e); return; }
 			Native.MessageBox(Z, Log.Error(e), "GobbyLab Plugin Updater", 16u);
 		}
 	}
