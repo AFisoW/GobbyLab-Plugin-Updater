@@ -40,7 +40,7 @@ internal static class GitHub
 			Stop.Require(uri.Scheme == "https" && uri.IsDefaultPort && uri.UserInfo == "" && ((!asset) ? (uri.Host == "api.github.com") : (uri.Host == "github.com" || uri.Host == "release-assets.githubusercontent.com" || uri.Host == "objects.githubusercontent.com")), "Unexpected GitHub redirect. Download blocked.");
 			HttpWebRequest httpWebRequest = (HttpWebRequest)WebRequest.Create(uri);
 			httpWebRequest.Method = "GET";
-			httpWebRequest.UserAgent = "GobbyLab-Plugin-Updater/1.2.0";
+			httpWebRequest.UserAgent = "GobbyLab-Plugin-Updater/1.3.0";
 			httpWebRequest.Timeout = 20000;
 			httpWebRequest.ReadWriteTimeout = 20000;
 			httpWebRequest.AllowAutoRedirect = false;

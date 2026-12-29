@@ -1,5 +1,10 @@
 # GobbyLab Plugin Updater changelog
 
+## 1.3.0
+
+- Added Redux Combat Feed as a sixth independent plugin. Checks the installed ER2.ReduxCombatFeed.dll against the combatfeed manifest, release and checksums.
+- Signed startup updates still cover the updater only. Choose Update on an individual plugin to install it. First installations remain manual.
+
 ## 1.2.0
 
 - Added automatic updates for the **updater application only**. On normal startup, a newer stable version is verified and launched before the window appears. **Plugin updates always require a separate click for each plugin.**

@@ -34,7 +34,8 @@ internal sealed class Component
         new("Redux Minimap",Redux,"ER2.ReduxMinimap","minimap","GobbyLab-Redux-Minimap","er2.reduxminimap"),
         new("Redux Control Center",Redux,"Redux.ModConfigurator","configurator","Redux-Control-Center","er2.reduxconfigurator"),
         new("Personal Modpack QoL",Redux,"ER2_PersonalModpack_QoL","qol","GobbyLab-Redux-QoL","er2.personalmodpack.qol"),
-        new("Historical IR",Redux,"ER2_HistoricalIR_55C_Unified","ir","GobbyLab-Redux-IR","er2.historicalir")
+        new("Historical IR",Redux,"ER2_HistoricalIR_55C_Unified","ir","GobbyLab-Redux-IR","er2.historicalir"),
+        new("Redux Combat Feed",Redux,"ER2.ReduxCombatFeed","combatfeed","Redux-Combat-Feed","er2.reduxcombatfeed")
     };
 }
 

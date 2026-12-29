@@ -88,17 +88,17 @@ try {
         object Candidate(string tag,bool draft=false,bool pre=false){
             foreach(var pair in new Dictionary<string,object>{{"tag_name",tag},{"draft",draft},{"prerelease",pre}})
                 rel.GetType().GetProperty(pair.Key).SetValue(rel,pair.Value);
-            return Call("SelfUpdate","Candidate",rel,new Version(1,2,0,0));
+            return Call("SelfUpdate","Candidate",rel,new Version(1,3,0,0));
         }
-        Check(Candidate("v1.2.0")==null,"same release");
+        Check(Candidate("v1.3.0")==null,"same release");
         Check(Candidate("v1.1.0")==null,"no downgrade");
-        Check((Version)Candidate("v1.2.1")==new Version(1,2,1),"new stable release");
+        Check((Version)Candidate("v1.3.1")==new Version(1,3,1),"new stable release");
         Reject(()=>Candidate("v1.3.0",true),"validation");
         Reject(()=>Candidate("v1.3.0",false,true),"validation");
         Reject(()=>Candidate("v1.03.0"),"validation");
         Reject(()=>Candidate("v2.0.0-rc"),"validation");
-        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,2,0));
-        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,2,1)),"validation");
+        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,3,0));
+        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,3,1)),"validation");
         Check(!(bool)Call("SelfUpdate","BeforeWindow",Array.Empty<string>(),true),"Shift bypass");
         Check(!(bool)Call("SelfUpdate","BeforeWindow",new[]{"--skip-self"},false),"no restart loop");
     }
@@ -213,7 +213,8 @@ try {
         string fixtures=Path.GetFullPath(args[2]);
         foreach(var (i,id,name,plugin,oldV,nextV) in new[]{
           (3,"qol","ER2_PersonalModpack_QoL","er2.personalmodpack.qol","0.1.20","0.1.22"),
-          (4,"ir","ER2_HistoricalIR_55C_Unified","er2.historicalir","0.5.0","0.5.1")}) {
+          (4,"ir","ER2_HistoricalIR_55C_Unified","er2.historicalir","0.5.0","0.5.1"),
+          (5,"combatfeed","ER2.ReduxCombatFeed","er2.reduxcombatfeed","0.2.2","0.2.3")}) {
             var c=components.GetValue(i);
             var file=name+".dll";
             var dest=Path.Combine(plugins,file);
@@ -230,8 +231,8 @@ try {
                 Reject(()=>Current(),"Unexpected IR bundle");
                 File.Copy(Path.Combine(fixtures,"old",Path.GetFileName(dynamicBundle)),dynamicBundle,true);
             }
-            File.AppendAllText(dest,"!");
-            Reject(()=>Current(),"Unknown legacy");
+            if(id!="combatfeed"){File.AppendAllText(dest,"!");
+            Reject(()=>Current(),"Unknown legacy");}
             File.WriteAllBytes(dest,prior);
             var previous=Current();
             Check((Version)Field(previous,"Version")==Version.Parse(oldV),id+" exact legacy recognition");
@@ -241,7 +242,7 @@ try {
             }
             var content=mem.ToArray();
             string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-            string repository="AFisoW/Easy-Red-2-Redux",tag=id+"-v"+nextV,asset="GobbyLab-Redux-"+(id=="ir"?"IR":"QoL")+"-v"+nextV+".zip";
+            string repository="AFisoW/Easy-Red-2-Redux",tag=id+"-v"+nextV,asset=id=="combatfeed"?"Redux-Combat-Feed-v"+nextV+".zip":"GobbyLab-Redux-"+(id=="ir"?"IR":"QoL")+"-v"+nextV+".zip";
             MemoryStream Json(object obj)=>new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(obj));
             object Policy(string set)=>Call("Manifest","Parse",c,Json(new{status="published",repository,component=id,pluginId=plugin,version=nextV,tag,asset,archiveSha256=Hash(content),dll=file,dllSha256=Hash(next),bundleSet=set}));
             if(id=="ir")Reject(()=>Policy("wrong"),"Invalid or unpublished");
@@ -259,7 +260,7 @@ try {
             Check((Version)Field(Current(),"Version")==Version.Parse(nextV) && File.ReadAllBytes(dest).SequenceEqual(next),id+" migration");
             if(id=="qol")Check((Version)Call("Game","Read",Path.Combine(fixtures,"test1",file),c)==new Version(0,1,21),"QoL Test1");
         }
-        Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Length==5,"five independent backups");
+        Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Length==6,"six independent backups");
         Check((Version)Call("Game","Read",Path.Combine(fixtures,"new","Redux.ModConfigurator.dll"),components.GetValue(2))==new Version(0,6,11),"Configurator .11");
     }
     Console.WriteLine($"{checks} checks passed");

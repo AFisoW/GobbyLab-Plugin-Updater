@@ -10,6 +10,8 @@
 
 [Changelog](CHANGELOG.md) · [Redux plugin downloads](https://github.com/AFisoW/Easy-Red-2-Redux#downloads)
 
+**Development preview** · The source adds a sixth row for Redux Combat Feed. Stable downloads remain unchanged during testing.
+
 Check five installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
 
 | Component | Release selection | Installed DLL |

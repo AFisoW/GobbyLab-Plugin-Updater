@@ -142,7 +142,7 @@ internal static class Window
 		Box(dc, 0, 0, 692, 4, 16108919);
 		Label(dc, 26, 17, 260, 20, "G O B B Y L A B", 13, 16108919);
 		Label(dc, 24, 37, 600, 37, "GobbyLab Plugin Updater", 27, 15988726);
-		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.2.0", 12, 11254976, 2u);
+		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.3.0", 12, 11254976, 2u);
 		Label(dc, 26, 85, 400, 20, "GAME FOLDER", 12, 11254976);
 		Label(dc, 220, 85, 444, 20, origin, 12, 8708288, 2u);
 		Box(dc, 26, 111, 530, 36, 1647398);
