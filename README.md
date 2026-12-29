@@ -1,6 +1,6 @@
 # GobbyLab Plugin Updater
 
-[![Download GobbyLab Plugin Updater](https://img.shields.io/badge/Download-Plugin%20Updater%201.2.0-7543ad?style=for-the-badge)](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/download/v1.2.0/GobbyLab.Plugin.Updater-1.2.0.zip)
+[![Download GobbyLab Plugin Updater](https://img.shields.io/badge/Download-Plugin%20Updater%201.3.0-7543ad?style=for-the-badge)](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/download/v1.3.0/GobbyLab.Plugin.Updater-1.3.0.zip)
 
 [Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
 
@@ -10,9 +10,7 @@
 
 [Changelog](CHANGELOG.md) · [Redux plugin downloads](https://github.com/AFisoW/Easy-Red-2-Redux#downloads)
 
-**Development preview** · The source adds a sixth row for Redux Combat Feed. Stable downloads remain unchanged during testing.
-
-Check five installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
+Check six installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
 
 | Component | Release selection | Installed DLL |
 | --- | --- | --- |
@@ -20,7 +18,12 @@ Check five installed plugins in one window. Each row shows the installed version
 | [Redux Minimap](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/minimap.json) | Minimap manifest and matching minimap-vX.Y.Z tag | ER2.ReduxMinimap.dll |
 | [Redux Control Center](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/configurator.json) | Control Center manifest and matching configurator-vX.Y.Z tag | Redux.ModConfigurator.dll |
 | Personal Modpack QoL | qol.json and matching qol-vX.Y.Z tag | ER2_PersonalModpack_QoL.dll |
+| [Redux Combat Feed](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/combatfeed.json) | combatfeed.json and matching combatfeed-vX.Y.Z tag | ER2.ReduxCombatFeed.dll |
 | Historical IR | ir.json and matching ir-vX.Y.Z tag, bundleSet 55I | ER2_HistoricalIR_55C_Unified.dll |
+
+## Version 1.3.0
+
+Adds manual updates for installed copies of Redux Combat Feed. The updater continues to check its own signed releases on startup.
 
 ## Version 1.2.0
 
@@ -49,7 +52,7 @@ Download the application ZIP and SHA256SUMS.txt from the same release. Compare t
 ## How updates work
 
 1. Close Easy Red 2. Run the updater outside the game directory on Windows 10/11 x64 with .NET Framework 4.8 and internet access. Check the detected folder, or use **Browse**. The saved folder takes priority over Steam detection. Hold Shift on startup to skip the saved path.
-2. Check versions and click **Update** only for an available upgrade. Keep the game and other installers closed until completion. No background service, token, automatic installation or downgrade.
+2. Check versions and click **Update** only for an available upgrade. Keep the game and other installers closed until completion. No background service, token, automatic plugin installation or downgrade.
 3. The updater checks the existing game, BepInEx core and plugin folder, DLL identity and version. Missing or duplicate targets block the corresponding row. Linked folders in the plugin tree can block all rows. Only the matching installed DLL is replaced. No configuration edits or first installs.
 4. Release metadata must identify one stable release and one matching uploaded ZIP. HTTPS requests have timeouts and bounded size. API redirects are rejected. Asset redirects must stay on github.com, release-assets.githubusercontent.com or objects.githubusercontent.com with the default HTTPS port and no credentials. Size and full GitHub SHA-256 are checked before reading the ZIP.
 5. The updater rejects unexpected DLLs, duplicate entries and unsafe paths. It checks the selected entry's headers, length and CRC, backs up the old DLL, stages the new one beside it, verifies identity and version, rechecks the target and game process, then replaces and verifies the installed file. A failed replacement triggers a recovery check and rollback when needed.
