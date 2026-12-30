@@ -1,6 +1,6 @@
 # GobbyLab Plugin Updater
 
-[![Download GobbyLab Plugin Updater](https://img.shields.io/badge/Download-Plugin%20Updater%201.3.0-7543ad?style=for-the-badge)](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/download/v1.3.0/GobbyLab.Plugin.Updater-1.3.0.zip)
+[![Download GobbyLab Plugin Updater](https://img.shields.io/badge/Download-Plugin%20Updater%201.4.0-7543ad?style=for-the-badge)](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/download/v1.4.0/GobbyLab.Plugin.Updater-1.4.0.zip)
 
 [Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
 
