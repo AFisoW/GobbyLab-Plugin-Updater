@@ -14,7 +14,9 @@ internal static class Window
 {
 	private const string Name = "GobbyLab Plugin Updater";
 
-	private const int W = 910;
+	private const int W = 1038;
+    private static readonly IntPtr[] notes = new IntPtr[Component.All.Length];
+    private static readonly string[] noteUrls = new string[Component.All.Length];
 
 	private static int Offset => Component.All.Length*50 - 57;
     private static int H => 533+Offset;
@@ -142,14 +144,14 @@ internal static class Window
 
 	private static void Paint(IntPtr dc)
 	{
-		Box(dc, 0, 0, 910, H, 1054489);
-		Box(dc, 0, 0, 910, 4, 16108919);
+		Box(dc, 0, 0, W, H, 1054489);
+		Box(dc, 0, 0, W, 4, 16108919);
 		Label(dc, 26, 17, 260, 20, "G O B B Y L A B", 13, 16108919);
 		Label(dc, 24, 37, 600, 37, "GobbyLab Plugin Updater", 27, 15988726);
-		Label(dc, 688, 40, 196, 30, "EASY RED 2    /    1.4.0", 12, 11254976, 2u);
+		Label(dc, 688, 40, 196, 30, "EASY RED 2    /    " + Changelog.AppVersion, 12, 11254976, 2u);
 		Label(dc, 26, 85, 400, 20, "GAME FOLDER", 12, 11254976);
-		Label(dc, 220, 85, 664, 20, origin, 12, 8708288, 2u);
-		Box(dc, 26, 111, 748, 36, 1647398);
+		Label(dc, 220, 85, 792, 20, origin, 12, 8708288, 2u);
+		Box(dc, 26, 111, 876, 36, 1647398);
 		Label(dc, 26, 157, 180, 22, "COMPONENT", 12, gray);
         Label(dc, 220, 157, 98, 22, "INSTALLED", 12, gray);
         Label(dc, 312, 157, 84, 22, "LATEST", 12, gray);
@@ -161,7 +163,7 @@ internal static class Window
         {
             var row=rows[i];
             int y=184+i*50;
-            Box(dc,26,y,858,46,panel);
+            Box(dc,26,y,(W-52),46,panel);
             Label(dc,38,y,177,46,Component.All[i].Name,15,white);
             Label(dc,220,y,98,46,row.Local?.Version.ToString()??"—",-15,white);
             Label(dc,312,y,84,46,row.Remote?.Version.ToString()??"—",-15,gold);
@@ -169,18 +171,18 @@ internal static class Window
             Label(dc,490,y,128,46,row.Status,13,row.CanInstall ? gold : row.Status=="Current" ? cyan : gray);
         }
         Label(dc, 26, 259+Offset, 250, 25, "Download progress", 15, 15988726);
-		Label(dc, 260, 259+Offset, 624, 25, Get("download"), 15, 11254976, 2u);
-		Box(dc, 26, 292+Offset, 858, 6, 2700857);
-		Box(dc, 26, 292+Offset, 858 * progress / 100, 6, 16108919);
+		Label(dc, 260, 259+Offset, 752, 25, Get("download"), 15, 11254976, 2u);
+		Box(dc, 26, 292+Offset, (W-52), 6, 2700857);
+		Box(dc, 26, 292+Offset, (W-52) * progress / 100, 6, 16108919);
 		Label(dc, 26, 310+Offset, 180, 25, "Verification", -15, 11254976);
-		Label(dc, 194, 310+Offset, 690, 25, Get("verify"), 15, 15988726, 2u);
+		Label(dc, 194, 310+Offset, 818, 25, Get("verify"), 15, 15988726, 2u);
 		Label(dc, 26, 337+Offset, 180, 25, "Installation", -15, 11254976);
-		Label(dc, 194, 337+Offset, 690, 25, Get("install"), 15, 15988726, 2u);
+		Label(dc, 194, 337+Offset, 818, 25, Get("install"), 15, 15988726, 2u);
 		int color = (error ? 16751496 : (done ? 8708288 : 16108919));
-		Box(dc, 26, 377+Offset, 858, 74, 1647398);
+		Box(dc, 26, 377+Offset, (W-52), 74, 1647398);
 		Box(dc, 26, 377+Offset, 3, 74, color);
 		Label(dc, 42, 383+Offset, 590, 19, busy ? "IN PROGRESS" : (error ? "ACTION REQUIRED" : (done ? "RESULT" : "UPDATE STATUS")), 12, color);
-		Label(dc, 42, 405+Offset, 824, 43, Get("status"), -16, 15988726, 8u);
+		Label(dc, 42, 405+Offset, 952, 43, Get("status"), -16, 15988726, 8u);
 	}
 
 	private static IntPtr Add(int id, string caption, int x, int y, int w, int h, bool input = false)
@@ -211,6 +213,14 @@ internal static class Window
         for(int i=0;i<rows.Length;i++){
             Native.EnableWindow(buttons[i], !busy && !Log.Failed && rows[i].CanInstall);
             Native.EnableWindow(restore[i], !busy && !Log.Failed && rows[i].Prior!=null);
+            var component=Component.All[i];
+            string url=Changelog.PluginUrl(component,rows[i].Remote);
+            Native.EnableWindow(notes[i], !busy && url!=null);
+            if(noteUrls[i]!=url){
+                noteUrls[i]=url;
+                Tips.Add(win,notes[i],url==null ? "No verified release available." :
+                    $"Open the release notes for {component.Name} {rows[i].Remote.Version} on GitHub in your default browser.",true);
+            }
         }
 		Native.InvalidateRect(win, Z, erase: false);
 	}
@@ -312,6 +322,7 @@ internal static class Window
         {
             string firstError=null;
             int found=0, upgrades=0, unavailable=0;
+            var missingRows=new List<int>();
             for(int i=0;i<Component.All.Length;i++)
             {
                 int index=i;
@@ -337,12 +348,24 @@ internal static class Window
                     bool missing=ex is MissingPlugin;
                     bool pending=ex is MissingManifest;
                     if (pending) unavailable++;
+                    if (missing) missingRows.Add(index);
                     row.Status=missing ? "Not installed" : pending ? "No manifest" : "Check failed";
                     string detail=Log.Error(ex);
                     if(!missing && !pending && firstError==null) firstError=c.Name+": "+detail;
                 }
                 Log.Write(c.Name+" "+row.Status);
                 Send(()=> { rows[index]=row; Refresh(); });
+            }
+            // Optional notes come last so installed plugins have priority for GitHub requests.
+            foreach (int index in missingRows)
+            {
+                var component=Component.All[index];
+                Send(()=>{ values["status"]="Checking release notes for "+component.Name+"…"; Refresh(); });
+                try {
+                    var release=GitHub.Get(component);
+                    Send(()=>{ rows[index].Remote=release; Refresh(); });
+                }
+                catch(Exception e){ Log.Write("Optional notes unavailable for "+component.Name+": "+e.Message); }
             }
             string message=firstError ?? (found==0 ? "No supported plugins installed. Install a supported plugin first." :
                 upgrades==0 && unavailable>0 ? "No updates found for checked plugins. Some release manifests are unavailable." :
@@ -551,7 +574,8 @@ internal static class Window
 				}
 				if (num2 == 0 && l != Z)
 				{
-					if (num == 5)
+					if (num == 7) Changelog.Open(win);
+                    if (num == 5)
 					{
 						Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "notepad.exe"), "\"" + Log.Name + "\"")
 						{
@@ -569,6 +593,8 @@ internal static class Window
 							Scan();
 						}
 						if(num==6) UpdateAll();
+                        if(num>=300 && num<300+rows.Length)
+                            Changelog.Open(win,Component.All[num-300],rows[num-300].Remote);
                         if(num>=200 && num<200+rows.Length) Restore(num-200);
                         if (num>=100 && num<100+rows.Length)
 						{
@@ -606,7 +632,7 @@ internal static class Window
 			Native.OleInitialize(Z);
 			Window.instance = Native.GetModuleHandle(null);
 			IntPtr dC = Native.GetDC(Z);
-			scale = Math.Min((double)Native.GetDeviceCaps(dC, 88) / 96.0, Math.Min((double)(Native.GetSystemMetrics(0) - 40) / 910.0, (double)(Native.GetSystemMetrics(1) - 110) / (double)H));
+			scale = Math.Min((double)Native.GetDeviceCaps(dC, 88) / 96.0, Math.Min((double)(Native.GetSystemMetrics(0) - 40) / (double)W, (double)(Native.GetSystemMetrics(1) - 110) / (double)H));
 			Native.ReleaseDC(Z, dC);
 			Native.Class obj = new Native.Class
 			{
@@ -617,7 +643,7 @@ internal static class Window
 				icon = Native.LoadIcon(Window.instance, (IntPtr)32512)
 			};
 			Stop.Require(Native.RegisterClass(obj) != 0, "Cannot register the application window.");
-			Native.Rect r = new Native.Rect(0, 0, S(910), S(H));
+			Native.Rect r = new Native.Rect(0, 0, S(W), S(H));
 			Native.AdjustWindowRect(ref r, 46792704u, menu: false);
 			int num = r.r - r.x;
 			int num2 = r.b - r.y;
@@ -625,15 +651,20 @@ internal static class Window
 			Reset();
 			win = Native.CreateWindowEx(0, obj.name, "GobbyLab Plugin Updater", 46792704u, (Native.GetSystemMetrics(0) - num) / 2, (Native.GetSystemMetrics(1) - num2) / 2, num, num2, Z, Z, Window.instance, Z);
 			Stop.Require(win != Z, "Cannot create the application window.");
-			edit = Add(10, "", 36, 118, 728, 24, input: true);
-			browse = Add(12, "Browse…", 786, 111, 98, 36);
+			edit = Add(10, "", 36, 118, 856, 24, input: true);
+			browse = Add(12, "Browse…", 914, 111, 98, 36);
 			log = Add(5, "Open log", 26, 470+Offset, 111, 40);
-			check = Add(3, "Check for updates", 688, 470+Offset, 196, 40);
-			all=Add(6,"Update All",500,470+Offset,170,40);
+			check = Add(3, "Check for updates", 816, 470+Offset, 196, 40);
+			all=Add(6,"Update All",628,470+Offset,170,40);
+            var appNotes=Add(7,"Changelog",896,38,116,34);
+            Tips.Add(win,appNotes,"Open the release notes for GobbyLab Plugin Updater "+Changelog.AppVersion+" on GitHub in your default browser.");
             Tips.Add(win,all,"Update installed plugins one at a time. Missing plugins are skipped.");
             for(int i=0;i<rows.Length;i++){
                 buttons[i]=Add(100+i,"Update",626,190+i*50,92,34);
                 restore[i]=Add(200+i,"Restore Backup",730,190+i*50,144,34);
+                notes[i]=Add(300+i,"Changelog",886,190+i*50,116,34);
+                Native.EnableWindow(notes[i],false);
+                Tips.Add(win,notes[i],"No verified release available.");
                 Tips.Add(win,buttons[i],"Update "+Component.All[i].Name+" and keep the previous version.");
                 Tips.Add(win,restore[i],"Restore the previous DLL without backing up the current one.");
             }

@@ -21,7 +21,13 @@ Compare **Installed**, **Latest** and **Previous** for six supported components.
 | [Redux Combat Feed](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/combatfeed.json) | combatfeed.json and matching combatfeed-vX.Y.Z tag | ER2.ReduxCombatFeed.dll |
 | Historical IR | ir.json and matching ir-vX.Y.Z tag, bundleSet 55I | ER2_HistoricalIR_55C_Unified.dll |
 
-## Version 1.4.0
+## Release notes
+
+Choose **Changelog** beside a plugin to open the GitHub release for **Latest** in your default browser. After a successful refresh the link follows the new version, even if you have an older version installed. The button above the list opens the release notes for the running updater.
+
+Installed plugins are checked first. Missing plugins can display release notes but cannot be installed here. When no verified release is available, the button stays disabled. Historical IR uses the same rule until a matching public manifest and release are available. No browser opens automatically.
+
+## Updating and restoring plugins
 
 Close Easy Red 2. Choose **Update** for one plugin or **Update All** for the listed available upgrades. Each installation runs separately with the usual checks, backup and rollback. Review the final results and check the log for failures. Plugin updates are always manual.
 

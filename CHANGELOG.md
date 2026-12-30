@@ -1,3 +1,9 @@
+# GobbyLab Plugin Updater 1.5.0
+
+- Open the exact GitHub release shown under Latest with the Changelog button on each plugin row.
+- Read release notes even for missing plugins when release metadata is available. Missing plugins remain excluded from Update and Update All.
+- Open the running updater’s release notes from the header. Browser links open only on request.
+
 # GobbyLab Plugin Updater changelog
 
 ## 1.4.0

@@ -15,7 +15,7 @@ namespace BH;
 // No plugin installation or game discovery is reachable from the transfer worker.
 internal static class SelfUpdate
 {
-    const string Repo = "AFisoW/GobbyLab-Plugin-Updater";
+    internal const string Repo = "AFisoW/GobbyLab-Plugin-Updater";
     const string App = "GobbyLab.Plugin.Updater";
     const string FileName = App + ".exe";
     const int Limit = 4194304;

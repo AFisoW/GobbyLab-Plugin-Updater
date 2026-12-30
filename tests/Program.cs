@@ -49,6 +49,32 @@ try {
     T("Log").GetField("Home").SetValue(null,home);
     Call("Log","Init");
     var components=(Array)T("Component").GetField("All",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+    Check((string)Call("Changelog","UpdaterUrl")=="https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/tag/v1.5.0","running updater release");
+    string[] prefixes={"v","minimap-v","configurator-v","qol-v","ir-v","combatfeed-v"};
+    for(int i=0;i<components.Length;i++){
+        var c=components.GetValue(i);
+        var r=Activator.CreateInstance(T("Release"));
+        var repo=i==0?"sudravirodhin/easy-red-2-ai":"AFisoW/Easy-Red-2-Redux";
+        r.GetType().GetField("Target",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(r,c);
+        void Set(string key,object value)=>r.GetType().GetProperty(key).SetValue(r,value);
+        string Url()=>(string)Call("Changelog","PluginUrl",c,r);
+        Check(Call("Changelog","PluginUrl",c,null)==null,"no manifest or failed check "+i);
+        foreach(var noteVersion in new[]{"1.3.21","12.34.56"}){
+            r.GetType().GetField("Version").SetValue(r,Version.Parse(noteVersion));
+            Set("tag_name",prefixes[i]+noteVersion);
+            Check(Url()=="https://github.com/"+repo+"/releases/tag/"+prefixes[i]+noteVersion,"exact release "+i+" "+noteVersion);
+        }
+        Check(Call("Changelog","PluginUrl",components.GetValue((i+1)%components.Length),r)==null,"wrong component "+i);
+        Set("draft",true); Check(Url()==null,"draft "+i);Set("draft",false);
+        Set("prerelease",true);Check(Url()==null,"prerelease "+i);Set("prerelease",false);
+        var rt=T("Window+Row");
+        var row=Activator.CreateInstance(rt,true);
+        var flags=BindingFlags.NonPublic|BindingFlags.Instance;
+        rt.GetField("Remote",flags).SetValue(row,r);
+        Check(!(bool)rt.GetProperty("CanInstall",flags).GetValue(row) && Url()!=null,"missing plugin is read-only "+i);
+        foreach(string badTag in new[]{null,"https://invalid.example",prefixes[i]+"12.34.56/../badTag",prefixes[i]+"1.3.21"})
+        { Set("tag_name",badTag);Check(Url()==null,"invalid or stale tag "+i); }
+    }
     if(args.Length>3) {
         var control=components.GetValue(2);
         var bundle=Path.GetFullPath(args[3]);
@@ -88,17 +114,17 @@ try {
         object Candidate(string tag,bool draft=false,bool pre=false){
             foreach(var pair in new Dictionary<string,object>{{"tag_name",tag},{"draft",draft},{"prerelease",pre}})
                 rel.GetType().GetProperty(pair.Key).SetValue(rel,pair.Value);
-            return Call("SelfUpdate","Candidate",rel,new Version(1,4,0,0));
+            return Call("SelfUpdate","Candidate",rel,new Version(1,5,0,0));
         }
-        Check(Candidate("v1.4.0")==null,"same release");
+        Check(Candidate("v1.5.0")==null,"same release");
         Check(Candidate("v1.1.0")==null,"no downgrade");
-        Check((Version)Candidate("v1.4.1")==new Version(1,4,1),"new stable release");
-        Reject(()=>Candidate("v1.4.0",true),"validation");
-        Reject(()=>Candidate("v1.4.0",false,true),"validation");
+        Check((Version)Candidate("v1.5.1")==new Version(1,5,1),"new stable release");
+        Reject(()=>Candidate("v1.5.0",true),"validation");
+        Reject(()=>Candidate("v1.5.0",false,true),"validation");
         Reject(()=>Candidate("v1.03.0"),"validation");
         Reject(()=>Candidate("v2.0.0-rc"),"validation");
-        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,4,0));
-        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,4,1)),"validation");
+        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,5,0));
+        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,5,1)),"validation");
         Check(!(bool)Call("SelfUpdate","BeforeWindow",Array.Empty<string>(),true),"Shift bypass");
         Check(!(bool)Call("SelfUpdate","BeforeWindow",new[]{"--skip-self"},false),"no restart loop");
     }
