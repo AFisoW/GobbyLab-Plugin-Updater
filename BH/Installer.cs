@@ -41,6 +41,7 @@ internal static class Installer
 			afterReplace?.Invoke();
 			Stop.Require(File.Exists(dest) && Integrity.Hash(dest) == text3 && Game.Read(dest,old.Target) == latest, "Installed DLL verification failed.");
 			Log.Write("Installed and verified SHA-256=" + text3);
+            Previous.Record(old,text3);
 			report("install", "Installed and verified");
 		}
 		catch (Exception ex)

@@ -4,13 +4,13 @@
 
 [Windows releases](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases) · Easy Red 2 · GPL-3.0-only
 
-**Only the GobbyLab Plugin Updater updates itself automatically.** Starting with 1.2.0, it checks for a newer stable build at startup, verifies the signed ZIP and restarts before showing the window. It checks plugin versions but **never installs a plugin update until you click Update on that plugin’s row**.
+**Only the GobbyLab Plugin Updater updates itself automatically.** Starting with 1.2.0, it checks for a newer stable build at startup, verifies the signed ZIP and restarts before showing the window. **Plugin updates always require a click.** Choose **Update** for one installed plugin or **Update All** for all available upgrades.
 
 **Using Updater 1.1.0 or earlier?** [Upgrade the updater manually once](https://github.com/AFisoW/GobbyLab-Plugin-Updater/releases/latest) before updating Redux Control Center. Older builds expect the former ZIP name.
 
 [Changelog](CHANGELOG.md) · [Redux plugin downloads](https://github.com/AFisoW/Easy-Red-2-Redux#downloads)
 
-Check six installed plugins in one window. Each row shows the installed version, latest version and status. Select **Update** on the row you want. The updater leaves the other plugins, configuration files and Redux modpack alone.
+Compare **Installed**, **Latest** and **Previous** for six supported components. The count shows how many installed plugins have an available upgrade.
 
 | Component | Release selection | Installed DLL |
 | --- | --- | --- |
@@ -20,6 +20,14 @@ Check six installed plugins in one window. Each row shows the installed version,
 | Personal Modpack QoL | qol.json and matching qol-vX.Y.Z tag | ER2_PersonalModpack_QoL.dll |
 | [Redux Combat Feed](https://github.com/AFisoW/Easy-Red-2-Redux/blob/main/releases/combatfeed.json) | combatfeed.json and matching combatfeed-vX.Y.Z tag | ER2.ReduxCombatFeed.dll |
 | Historical IR | ir.json and matching ir-vX.Y.Z tag, bundleSet 55I | ER2_HistoricalIR_55C_Unified.dll |
+
+## Version 1.4.0
+
+Close Easy Red 2. Choose **Update** for one plugin or **Update All** for the listed available upgrades. Each installation runs separately with the usual checks, backup and rollback. Review the final results and check the log for failures. Plugin updates are always manual.
+
+**Restore Backup** offers only the immediately preceding verified DLL for this installation path. Check both versions before confirming. The current DLL is replaced without creating a second backup. Use **Update** to return to the latest version. Settings stay in place.
+
+A dash in **Previous** means no eligible version could be verified. New updates record hashes of both local files beside previous.bak. Older backups require a matching record in Updater.log or its rotated copy. Missing records, changed files and mismatched versions disable restore. These local integrity checks assume a trusted local user account.
 
 ## Version 1.3.0
 
@@ -52,7 +60,7 @@ Download the application ZIP and SHA256SUMS.txt from the same release. Compare t
 ## How updates work
 
 1. Close Easy Red 2. Run the updater outside the game directory on Windows 10/11 x64 with .NET Framework 4.8 and internet access. Check the detected folder, or use **Browse**. The saved folder takes priority over Steam detection. Hold Shift on startup to skip the saved path.
-2. Check versions and click **Update** only for an available upgrade. Keep the game and other installers closed until completion. No background service, token, automatic plugin installation or downgrade.
+2. Check versions and choose **Update** or **Update All** for available upgrades. Keep the game and other installers closed until completion. Downgrades require a separate Restore Backup confirmation. No background service or GitHub token is needed.
 3. The updater checks the existing game, BepInEx core and plugin folder, DLL identity and version. Missing or duplicate targets block the corresponding row. Linked folders in the plugin tree can block all rows. Only the matching installed DLL is replaced. No configuration edits or first installs.
 4. Release metadata must identify one stable release and one matching uploaded ZIP. HTTPS requests have timeouts and bounded size. API redirects are rejected. Asset redirects must stay on github.com, release-assets.githubusercontent.com or objects.githubusercontent.com with the default HTTPS port and no credentials. Size and full GitHub SHA-256 are checked before reading the ZIP.
 5. The updater rejects unexpected DLLs, duplicate entries and unsafe paths. It checks the selected entry's headers, length and CRC, backs up the old DLL, stages the new one beside it, verifies identity and version, rechecks the target and game process, then replaces and verifies the installed file. A failed replacement triggers a recovery check and rollback when needed.
@@ -81,3 +89,5 @@ Before release, also exercise browsing, Shift discovery, second launch, a runnin
 ## License and origin
 
 Copyright 2026 GobbyLab contributors. GPL-3.0-only, see [LICENSE](LICENSE). The GobbyLab updater code and icon were confirmed as original project work by the maintainer. The baseline C# was reconstructed with ILSpy from GobbyLab's own Battle Hardened Updater 1.0.0. No Battle Hardened source, game assets, plugin binaries, decompiler or third-party updater code are bundled. Plugin names identify compatibility only. This independent project is not an official game or Battle Hardened release.
+
+**Make your OWN experience. We just make it easier.**

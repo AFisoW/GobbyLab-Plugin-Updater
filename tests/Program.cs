@@ -88,17 +88,17 @@ try {
         object Candidate(string tag,bool draft=false,bool pre=false){
             foreach(var pair in new Dictionary<string,object>{{"tag_name",tag},{"draft",draft},{"prerelease",pre}})
                 rel.GetType().GetProperty(pair.Key).SetValue(rel,pair.Value);
-            return Call("SelfUpdate","Candidate",rel,new Version(1,3,0,0));
+            return Call("SelfUpdate","Candidate",rel,new Version(1,4,0,0));
         }
-        Check(Candidate("v1.3.0")==null,"same release");
+        Check(Candidate("v1.4.0")==null,"same release");
         Check(Candidate("v1.1.0")==null,"no downgrade");
-        Check((Version)Candidate("v1.3.1")==new Version(1,3,1),"new stable release");
-        Reject(()=>Candidate("v1.3.0",true),"validation");
-        Reject(()=>Candidate("v1.3.0",false,true),"validation");
+        Check((Version)Candidate("v1.4.1")==new Version(1,4,1),"new stable release");
+        Reject(()=>Candidate("v1.4.0",true),"validation");
+        Reject(()=>Candidate("v1.4.0",false,true),"validation");
         Reject(()=>Candidate("v1.03.0"),"validation");
         Reject(()=>Candidate("v2.0.0-rc"),"validation");
-        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,3,0));
-        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,3,1)),"validation");
+        Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,4,0));
+        Reject(()=>Call("SelfUpdate","Validate",Path.GetFullPath(args[0]),new Version(1,4,1)),"validation");
         Check(!(bool)Call("SelfUpdate","BeforeWindow",Array.Empty<string>(),true),"Shift bypass");
         Check(!(bool)Call("SelfUpdate","BeforeWindow",new[]{"--skip-self"},false),"no restart loop");
     }
@@ -163,6 +163,30 @@ try {
     Reject(()=>Apply(old,()=>false),"Installation changed");
     Check(File.ReadAllText(other)=="keep" && !Directory.GetFiles(plugins,"*.tmp",SearchOption.AllDirectories).Any(),"config and cleanup");
     Check(File.ReadAllText(Path.Combine(home,"Updater.log")).Contains("Backup restored"),"rollback log");
+    var installedNow=Local();
+    object Slot()=>Call("Previous","Find",installedNow);
+    var slot=Slot();
+    Check((Version)Field(slot,"Version")==new Version(1,3,15),"previous version");
+    var bak=Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Single();
+    void Restore(bool active)=>Call("Previous","Restore",installedNow,slot,(Func<bool>)(()=>active));
+    Reject(()=>Restore(true),"Close Easy Red");
+    File.AppendAllText(bak,"changed");
+    Check(Slot()==null,"changed backup unavailable");
+    Reject(()=>Restore(false),"Backup changed");
+    Check(File.ReadAllBytes(target).SequenceEqual(dll),"no change on refusal");
+    File.WriteAllBytes(bak,a);
+    File.Delete(bak+".sha256");
+    Check(Slot()!=null,"legacy log proves previous version");
+    Restore(false);
+    Check(File.ReadAllBytes(target).SequenceEqual(a) && File.ReadAllBytes(bak).SequenceEqual(a),"manual restore without rotation");
+    Check(Call("Previous","Find",Local())==null,"no second restore");
+    Apply(Local(),()=>false);
+    Check(File.ReadAllBytes(target).SequenceEqual(dll),"update again");
+    var seen=new List<int>();int failures=0;
+    var lines=(string[])Call("Batch","Run",new[]{1,3,5},(Action<int>)(i=>{
+        seen.Add(i);if(i==3)throw new IOException("injected");
+    }),(Action<int,Exception>)((_,_)=>failures++));
+    Check(seen.SequenceEqual(new[]{1,3,5}) && failures==1 && lines.Length==3,"isolated failure continues in order");
     // Build a metadata-only placeholder for an older installation. No plugin code is loaded.
     byte[] Previous(string name) {
         var md=new MetadataBuilder();
@@ -207,6 +231,10 @@ try {
         Check((Version)Field(InstalledPlugin(),"Version")==version && File.ReadAllBytes(path).SequenceEqual(next),id+" verified upgrade");
         Check(unchanged.All(pair=>File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value)),id+" isolated update");
         Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Any(f=>File.ReadAllBytes(f).SequenceEqual(prior)),id+" backup");
+        var snapshot=InstalledPlugin();
+        Call("Previous","Restore",snapshot,Call("Previous","Find",snapshot),(Func<bool>)(()=>false));
+        Check(File.ReadAllBytes(path).SequenceEqual(prior) && unchanged.All(pair=>File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value)),id+" isolated manual restore");
+        Install(next);
     }
     Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Length==3,"independent backups");
     if(args.Length>2) {
@@ -258,6 +286,10 @@ try {
             Check(File.ReadAllBytes(dest).SequenceEqual(prior),id+" rollback legacy");
             Install();
             Check((Version)Field(Current(),"Version")==Version.Parse(nextV) && File.ReadAllBytes(dest).SequenceEqual(next),id+" migration");
+            var snapshot=Current();
+            Call("Previous","Restore",snapshot,Call("Previous","Find",snapshot),(Func<bool>)(()=>false));
+            Check(File.ReadAllBytes(dest).SequenceEqual(prior),id+" manual restore");
+            Install();
             if(id=="qol")Check((Version)Call("Game","Read",Path.Combine(fixtures,"test1",file),c)==new Version(0,1,21),"QoL Test1");
         }
         Check(Directory.GetFiles(home,"previous.bak",SearchOption.AllDirectories).Length==6,"six independent backups");

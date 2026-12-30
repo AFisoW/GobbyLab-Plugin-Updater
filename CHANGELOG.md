@@ -1,5 +1,12 @@
 # GobbyLab Plugin Updater changelog
 
+## 1.4.0
+
+- Show Installed, Latest and Previous versions plus an available-update count.
+- Restore Backup confirms the component and both versions. It uses the one existing backup slot without rotating it. No configuration files are restored.
+- Update All processes available upgrades for installed plugins in order. A failure is reported per component and independent updates continue.
+- Individual update buttons, verification, automatic rollback after failed installation and signed self-update remain available. Plugin updates always require a user action.
+
 ## 1.3.0
 
 - Added Redux Combat Feed as a sixth independent plugin. Checks the installed ER2.ReduxCombatFeed.dll against the combatfeed manifest, release and checksums.

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -13,7 +14,7 @@ internal static class Window
 {
 	private const string Name = "GobbyLab Plugin Updater";
 
-	private const int W = 692;
+	private const int W = 910;
 
 	private static int Offset => Component.All.Length*50 - 57;
     private static int H => 533+Offset;
@@ -34,11 +35,14 @@ internal static class Window
 
 	private static IntPtr browse;
 
-	private static IntPtr check;
+	private static IntPtr check,all;
+    private static readonly IntPtr[] restore=new IntPtr[Component.All.Length];
+    private static int Available => rows.Count(r=>r.CanInstall);
 
 	private sealed class Row
     {
         internal Installed Local;
+        internal Previous Prior;
         internal Release Remote;
         internal string Status="—";
         internal bool CanInstall => Local!=null && Remote!=null && Local.Target==Remote.Target && Local.Version<Remote.Version;
@@ -138,41 +142,45 @@ internal static class Window
 
 	private static void Paint(IntPtr dc)
 	{
-		Box(dc, 0, 0, 692, H, 1054489);
-		Box(dc, 0, 0, 692, 4, 16108919);
+		Box(dc, 0, 0, 910, H, 1054489);
+		Box(dc, 0, 0, 910, 4, 16108919);
 		Label(dc, 26, 17, 260, 20, "G O B B Y L A B", 13, 16108919);
 		Label(dc, 24, 37, 600, 37, "GobbyLab Plugin Updater", 27, 15988726);
-		Label(dc, 470, 40, 196, 30, "EASY RED 2    /    1.3.0", 12, 11254976, 2u);
+		Label(dc, 688, 40, 196, 30, "EASY RED 2    /    1.4.0", 12, 11254976, 2u);
 		Label(dc, 26, 85, 400, 20, "GAME FOLDER", 12, 11254976);
-		Label(dc, 220, 85, 444, 20, origin, 12, 8708288, 2u);
-		Box(dc, 26, 111, 530, 36, 1647398);
+		Label(dc, 220, 85, 664, 20, origin, 12, 8708288, 2u);
+		Box(dc, 26, 111, 748, 36, 1647398);
 		Label(dc, 26, 157, 180, 22, "COMPONENT", 12, gray);
         Label(dc, 220, 157, 98, 22, "INSTALLED", 12, gray);
-        Label(dc, 322, 157, 95, 22, "LATEST", 12, gray);
-        Label(dc, 422, 157, 115, 22, "STATUS", 12, gray);
+        Label(dc, 312, 157, 84, 22, "LATEST", 12, gray);
+        Label(dc, 490, 157, 115, 22, "STATUS", 12, gray);
+        Label(dc,400,157,86,22,"PREVIOUS",12,gray);
+        int count=Available;
+        Label(dc,159,470+Offset,290,40,busy?"Working…":count+" update"+(count==1?"":"s")+" available",16,count>0?gold:gray);
         for(int i=0;i<rows.Length;i++)
         {
             var row=rows[i];
             int y=184+i*50;
-            Box(dc,26,y,640,46,panel);
+            Box(dc,26,y,858,46,panel);
             Label(dc,38,y,177,46,Component.All[i].Name,15,white);
             Label(dc,220,y,98,46,row.Local?.Version.ToString()??"—",-15,white);
-            Label(dc,322,y,95,46,row.Remote?.Version.ToString()??"—",-15,gold);
-            Label(dc,422,y,132,46,row.Status,13,row.CanInstall ? gold : row.Status=="Current" ? cyan : gray);
+            Label(dc,312,y,84,46,row.Remote?.Version.ToString()??"—",-15,gold);
+            Label(dc,400,y,86,46,row.Prior?.Version.ToString()??"—",-15,row.Prior==null?gray:cyan);
+            Label(dc,490,y,128,46,row.Status,13,row.CanInstall ? gold : row.Status=="Current" ? cyan : gray);
         }
         Label(dc, 26, 259+Offset, 250, 25, "Download progress", 15, 15988726);
-		Label(dc, 260, 259+Offset, 406, 25, Get("download"), 15, 11254976, 2u);
-		Box(dc, 26, 292+Offset, 640, 6, 2700857);
-		Box(dc, 26, 292+Offset, 640 * progress / 100, 6, 16108919);
+		Label(dc, 260, 259+Offset, 624, 25, Get("download"), 15, 11254976, 2u);
+		Box(dc, 26, 292+Offset, 858, 6, 2700857);
+		Box(dc, 26, 292+Offset, 858 * progress / 100, 6, 16108919);
 		Label(dc, 26, 310+Offset, 180, 25, "Verification", -15, 11254976);
-		Label(dc, 194, 310+Offset, 472, 25, Get("verify"), 15, 15988726, 2u);
+		Label(dc, 194, 310+Offset, 690, 25, Get("verify"), 15, 15988726, 2u);
 		Label(dc, 26, 337+Offset, 180, 25, "Installation", -15, 11254976);
-		Label(dc, 194, 337+Offset, 472, 25, Get("install"), 15, 15988726, 2u);
+		Label(dc, 194, 337+Offset, 690, 25, Get("install"), 15, 15988726, 2u);
 		int color = (error ? 16751496 : (done ? 8708288 : 16108919));
-		Box(dc, 26, 377+Offset, 640, 74, 1647398);
+		Box(dc, 26, 377+Offset, 858, 74, 1647398);
 		Box(dc, 26, 377+Offset, 3, 74, color);
 		Label(dc, 42, 383+Offset, 590, 19, busy ? "IN PROGRESS" : (error ? "ACTION REQUIRED" : (done ? "RESULT" : "UPDATE STATUS")), 12, color);
-		Label(dc, 42, 405+Offset, 608, 43, Get("status"), -16, 15988726, 8u);
+		Label(dc, 42, 405+Offset, 824, 43, Get("status"), -16, 15988726, 8u);
 	}
 
 	private static IntPtr Add(int id, string caption, int x, int y, int w, int h, bool input = false)
@@ -199,7 +207,11 @@ internal static class Window
 		Native.EnableWindow(edit, !busy);
 		Native.EnableWindow(browse, !busy);
 		Native.EnableWindow(check, !busy && !string.IsNullOrWhiteSpace(Read(edit)));
-		for(int i=0;i<rows.Length;i++) Native.EnableWindow(buttons[i], !busy && !Log.Failed && rows[i].CanInstall);
+		Native.EnableWindow(all,!busy && !Log.Failed && Available>0);
+        for(int i=0;i<rows.Length;i++){
+            Native.EnableWindow(buttons[i], !busy && !Log.Failed && rows[i].CanInstall);
+            Native.EnableWindow(restore[i], !busy && !Log.Failed && rows[i].Prior!=null);
+        }
 		Native.InvalidateRect(win, Z, erase: false);
 	}
 
@@ -309,6 +321,7 @@ internal static class Window
                 try
                 {
                     row.Local=new Installed(root,c);
+                    row.Prior=Previous.Find(row.Local);
                     found++;
                     if(save && found==1)
                     {
@@ -333,8 +346,68 @@ internal static class Window
             }
             string message=firstError ?? (found==0 ? "No supported plugins installed. Install a supported plugin first." :
                 upgrades==0 && unavailable>0 ? "No updates found for checked plugins. Some release manifests are unavailable." :
-                upgrades==0 ? "Installed plugins are up to date or newer." : "Close Easy Red 2, then click Update beside the plugin you want to update.");
+                upgrades==0 ? "Installed plugins are up to date or newer." : "Close Easy Red 2, then choose Update or Update All.");
             Send(()=>Finish(message,firstError!=null || found==0));
+        }).Start();
+    }
+
+    static void Reload(Row row,Installed old,bool failed)
+    {
+        Installed actual=null;
+        try{actual=new Installed(old.Root,old.Target);}catch(Exception e){Log.Write(e.ToString());}
+        var prior=Previous.Find(actual);
+        Send(()=>{
+            row.Local=actual;row.Prior=prior;
+            if(failed || actual==null){row.Remote=null;row.Status="Recheck";}
+            else if(row.Remote!=null)row.Status=row.CanInstall?"Available":actual.Version==row.Remote.Version?"Current":"Newer locally";
+            else row.Status="Recheck";
+            Refresh();
+        });
+    }
+
+    static void Restore(int i)
+    {
+        var row=rows[i];var old=row.Local;var saved=row.Prior;
+        if(busy || old==null || saved==null || Log.Failed)return;
+        if(old.Root!=Read(edit).Trim().Trim('"')){Scan();return;}
+        Runner.Closed();
+        string name=old.Target.Name;
+        if(Native.MessageBox(win,$"Restore {name} {saved.Version} over {old.Version}?\n\nThe current DLL will be replaced without a new backup. Your settings will stay in place.","Restore Backup",0x134u)!=6)return;
+        busy=true;progress=0;values.Clear();values["status"]="Restoring "+name+"…";Refresh();
+        new Thread(()=>{
+            string failure=null;
+            try{Previous.Restore(old,saved,Game.Active);}
+            catch(Exception e){failure=Log.Error(e);}
+            Reload(row,old,failure!=null);
+            Send(()=>Finish(failure??(name+" "+saved.Version+" restored and verified."),failure!=null));
+        }).Start();
+    }
+
+    static void UpdateAll()
+    {
+        if(busy || Log.Failed || Available==0)return;
+        var indices=Enumerable.Range(0,rows.Length).Where(i=>rows[i].CanInstall).ToArray();
+        if(indices.Any(i=>rows[i].Local.Root!=Read(edit).Trim().Trim('"'))){Scan();return;}
+        Runner.Closed();
+        busy=true;done=error=false;progress=0;values.Clear();values["status"]="Starting updates…";Refresh();
+        new Thread(()=>{
+            int failed=0,pos=0;
+            var summary=Batch.Run(indices,i=>{
+                var row=rows[i];var old=row.Local;var release=row.Remote;
+                string step=(++pos)+" of "+indices.Length+"   "+old.Target.Name;
+                Send(()=>{progress=0;values.Clear();values["status"]=step;row.Status="Updating…";Refresh();});
+                Stop.Require(!Log.Failed,"Log unavailable.");
+                Runner.Apply(old,release,(key,msg,n)=>{Show(key,msg,n);Send(()=>{values["status"]=step+"   "+msg;});});
+                var current=new Installed(old.Root,old.Target);
+                Stop.Require(current.Version==release.Version,"Check the installed version again.");
+                Reload(row,old,false);
+            },(i,e)=>{failed++;Reload(rows[i],rows[i].Local,true);});
+            Send(()=>{
+                string text=(indices.Length-failed)+" updated, "+failed+" failed.";
+                values["download"]=values["verify"]=values["install"]="—";progress=failed==0?100:0;
+                Finish(text+(failed>0?" Check the log before starting the game.":""),failed>0);
+                Native.MessageBox(win,text+"\n\n"+string.Join("\n",summary),"Update All",failed>0?48u:64u);
+            });
         }).Start();
     }
 
@@ -360,7 +433,8 @@ internal static class Window
                 Runner.Apply(old,release,Show);
                 var actual=new Installed(old.Root,c);
                 Stop.Require(actual.Version==release.Version,"Check the installed version again.");
-                Send(()=> { row.Local=actual; row.Status="Current"; Finish(c.Name+" updated and verified.",false); });
+                var prior=Previous.Find(actual);
+                Send(()=> { row.Local=actual; row.Prior=prior; row.Status="Current"; Finish(c.Name+" updated and verified.",false); });
             }
             catch(Exception e)
             {
@@ -368,7 +442,7 @@ internal static class Window
                 Installed current=null;
                 try { current=new Installed(old.Root,c); } catch(Exception read) { Log.Write(read.ToString()); }
                 Send(()=> {
-                    row.Local=current; row.Remote=null; row.Status="Recheck";
+                    row.Local=current; row.Prior=Previous.Find(current); row.Remote=null; row.Status="Recheck";
                     if(values.ContainsKey("install")) values["install"]=detail.Contains("Backup restored") ? "Backup restored" : "Stopped";
                     else if(values.ContainsKey("verify")) values["verify"]="Failed";
                     else values["download"]="Stopped";
@@ -494,7 +568,9 @@ internal static class Window
 						{
 							Scan();
 						}
-						if (num>=100 && num<100+rows.Length)
+						if(num==6) UpdateAll();
+                        if(num>=200 && num<200+rows.Length) Restore(num-200);
+                        if (num>=100 && num<100+rows.Length)
 						{
 							Install(num-100);
 						}
@@ -530,7 +606,7 @@ internal static class Window
 			Native.OleInitialize(Z);
 			Window.instance = Native.GetModuleHandle(null);
 			IntPtr dC = Native.GetDC(Z);
-			scale = Math.Min((double)Native.GetDeviceCaps(dC, 88) / 96.0, Math.Min((double)(Native.GetSystemMetrics(0) - 40) / 692.0, (double)(Native.GetSystemMetrics(1) - 110) / (double)H));
+			scale = Math.Min((double)Native.GetDeviceCaps(dC, 88) / 96.0, Math.Min((double)(Native.GetSystemMetrics(0) - 40) / 910.0, (double)(Native.GetSystemMetrics(1) - 110) / (double)H));
 			Native.ReleaseDC(Z, dC);
 			Native.Class obj = new Native.Class
 			{
@@ -541,7 +617,7 @@ internal static class Window
 				icon = Native.LoadIcon(Window.instance, (IntPtr)32512)
 			};
 			Stop.Require(Native.RegisterClass(obj) != 0, "Cannot register the application window.");
-			Native.Rect r = new Native.Rect(0, 0, S(692), S(H));
+			Native.Rect r = new Native.Rect(0, 0, S(910), S(H));
 			Native.AdjustWindowRect(ref r, 46792704u, menu: false);
 			int num = r.r - r.x;
 			int num2 = r.b - r.y;
@@ -549,11 +625,18 @@ internal static class Window
 			Reset();
 			win = Native.CreateWindowEx(0, obj.name, "GobbyLab Plugin Updater", 46792704u, (Native.GetSystemMetrics(0) - num) / 2, (Native.GetSystemMetrics(1) - num2) / 2, num, num2, Z, Z, Window.instance, Z);
 			Stop.Require(win != Z, "Cannot create the application window.");
-			edit = Add(10, "", 36, 118, 510, 24, input: true);
-			browse = Add(12, "Browse…", 568, 111, 98, 36);
+			edit = Add(10, "", 36, 118, 728, 24, input: true);
+			browse = Add(12, "Browse…", 786, 111, 98, 36);
 			log = Add(5, "Open log", 26, 470+Offset, 111, 40);
-			check = Add(3, "Check for updates", 470, 470+Offset, 196, 40);
-			for(int i=0;i<rows.Length;i++) buttons[i]=Add(100+i,"Update",560,190+i*50,98,34);
+			check = Add(3, "Check for updates", 688, 470+Offset, 196, 40);
+			all=Add(6,"Update All",500,470+Offset,170,40);
+            Tips.Add(win,all,"Update installed plugins one at a time. Missing plugins are skipped.");
+            for(int i=0;i<rows.Length;i++){
+                buttons[i]=Add(100+i,"Update",626,190+i*50,92,34);
+                restore[i]=Add(200+i,"Restore Backup",730,190+i*50,144,34);
+                Tips.Add(win,buttons[i],"Update "+Component.All[i].Name+" and keep the previous version.");
+                Tips.Add(win,restore[i],"Restore the previous DLL without backing up the current one.");
+            }
 			Detect(skipSaved);
 			Native.ShowWindow(win, 1);
             SelfUpdate.Ready(args);
