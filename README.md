@@ -97,3 +97,7 @@ Before release, also exercise browsing, Shift discovery, second launch, a runnin
 Copyright 2026 GobbyLab contributors. GPL-3.0-only, see [LICENSE](LICENSE). The GobbyLab updater code and icon were confirmed as original project work by the maintainer. The baseline C# was reconstructed with ILSpy from GobbyLab's own Battle Hardened Updater 1.0.0. No Battle Hardened source, game assets, plugin binaries, decompiler or third-party updater code are bundled. Plugin names identify compatibility only. This independent project is not an official game or Battle Hardened release.
 
 **Make your OWN experience. We just make it easier.**
+
+---
+
+*All I wanted was a minimap. With a black circle.*
